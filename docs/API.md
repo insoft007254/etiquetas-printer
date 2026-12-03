@@ -47,7 +47,9 @@ Con trabajo:
 }
 ```
 
-`imagen_base64` debe decodificar a PNG. El agente valida `copias` (1–100) y dimensiones válidas antes de imprimir. En modo TSPL redimensiona la imagen al ancho/alto configurados localmente.
+`imagen_base64` debe decodificar a PNG. `ancho_mm` y `alto_mm` son las dimensiones físicas de la cara adhesiva, no del espacio entre etiquetas; cada lado debe estar entre 10 y 200 mm. El ejemplo usa 50 × 25 mm, pero el tamaño se puede ajustar según la etiqueta y la impresora.
+
+El agente valida `copias` (1–100) y las dimensiones antes de imprimir. En modo **Controlador de Windows**, usa las dimensiones de cada trabajo y el tamaño de papel configurado en el controlador debe coincidir. En modo **TSPL**, usa el ancho y alto configurados localmente en el agente (50 × 25 mm por defecto), en lugar de las dimensiones del trabajo; configura allí el tamaño requerido. Para etiquetas con separación, el GAP se configura por separado.
 
 La API marca el trabajo como `processing`, establece `claimed_at` e incrementa `attempts`. Un trabajo atascado en `processing` puede volver a estar disponible después del tiempo de recuperación configurado en `claim.php` (30 minutos por defecto).
 

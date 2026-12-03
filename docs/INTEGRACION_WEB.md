@@ -20,16 +20,20 @@ $pdo = new PDO(
 );
 
 $png = file_get_contents($rutaPngGenerado);
+$anchoMm = 50.0; // Valor inicial de ejemplo; ajústalo a la etiqueta utilizada.
+$altoMm = 25.0;
 $trabajoId = LabelJobQueue::enqueue(
     $pdo,
     $png,
     $copiasSolicitadas,
-    50.0,
-    25.0,
+    $anchoMm,
+    $altoMm,
     'orden:1145/detalle:674',
     (string)$usuarioId
 );
 ```
+
+`$anchoMm` y `$altoMm` son las dimensiones físicas de la cara adhesiva, en milímetros; puedes asignarles las medidas que necesites entre 10 y 200 mm por lado. Los valores 50 × 25 mm del ejemplo son solo iniciales. En modo controlador se envían con cada trabajo y el tamaño de papel del driver debe coincidir. En modo TSPL, el agente usa sus dimensiones locales configuradas (50 × 25 mm por defecto), por lo que ajusta esos campos en el agente. El GAP de las etiquetas separadas se configura aparte.
 
 `$rutaPngGenerado` representa la etiqueta generada por tu aplicación; no debe venir de una ruta arbitraria del cliente. El adaptador valida que sea PNG y limita el tamaño de imagen a 2 MiB.
 

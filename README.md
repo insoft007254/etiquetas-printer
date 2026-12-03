@@ -72,6 +72,8 @@ Un backend puede implementarse en PHP, Node.js, Python, Java/Spring Boot u otro 
 - **TSPL: etiqueta con espacio**: para impresoras cuyo firmware acepte TSPL; permite tamaño de cara y GAP.
 - **TSPL: papel continuo**: para rollo continuo, sin GAP.
 
+El tamaño inicial de la cara de la etiqueta en el agente es **50 × 25 mm**, pero no es fijo: puede ajustarse según el rollo y la impresora. En modo controlador, cada trabajo indica ancho y alto; en modo TSPL, se configuran localmente en el agente. Se admiten medidas de 10 a 200 mm por lado. Consulta [`docs/IMPRESORAS.md`](docs/IMPRESORAS.md) y [`docs/INTEGRACION_WEB.md`](docs/INTEGRACION_WEB.md).
+
 La compatibilidad TSPL depende del firmware y del controlador; que el nombre del driver contenga AiYin, TSC o Seagull no garantiza que todos sus modelos implementen igual los comandos. Empieza con una copia y revisa [`docs/IMPRESORAS.md`](docs/IMPRESORAS.md).
 
 ## Pruebas

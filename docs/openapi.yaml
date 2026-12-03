@@ -123,12 +123,20 @@ components:
           maximum: 100
         ancho_mm:
           type: number
-          exclusiveMinimum: 0
+          minimum: 10
           maximum: 200
+          description: >-
+            Physical width of the adhesive label face in millimeters.
+            Each dimension must be between 10 and 200 mm. 50 mm is the
+            agent's initial TSPL setting, not a fixed API value.
         alto_mm:
           type: number
-          exclusiveMinimum: 0
+          minimum: 10
           maximum: 200
+          description: >-
+            Physical height of the adhesive label face in millimeters.
+            Each dimension must be between 10 and 200 mm. 25 mm is the
+            agent's initial TSPL setting, not a fixed API value.
     FinishRequest:
       type: object
       required: [trabajo_id, estado, mensaje]
