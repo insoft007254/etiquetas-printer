@@ -5,36 +5,37 @@ Sistema abierto para enviar trabajos de impresión de etiquetas desde una aplica
 El proyecto contiene:
 
 - Un agente local de Windows que consulta una API HTTPS, recibe PNG y los imprime con el controlador local o con comandos TSPL.
-- Una API de ejemplo en PHP 8 y MySQL/MariaDB con autenticación por token Bearer.
-- El esquema de base de datos y un adaptador PHP para encolar trabajos desde una ruta ya autenticada de cualquier aplicación web.
-- Pruebas unitarias y documentación para desplegar y extender la integración.
+- Una especificación HTTP independiente del lenguaje y del motor de base de datos.
+- Una implementación de referencia en PHP 8 con PDO, esquemas para MySQL/MariaDB, PostgreSQL y SQLite, y autenticación por token Bearer.
+- Un adaptador PHP para encolar trabajos desde una ruta ya autenticada de cualquier aplicación web.
+- Pruebas del agente y de la cola SQLite, además de documentación de la arquitectura y los adaptadores.
 
 ## Arquitectura
 
 ```text
-Aplicación web
+Aplicación web (cualquier lenguaje)
     │ sesión, permisos y CSRF propios de la aplicación
     ▼
-Adaptador de cola ── inserta un PNG en MySQL/MariaDB
+Adaptador de cola ── persiste un PNG en el motor elegido
     │
     ▼
-API HTTPS (check.php, claim.php, finish.php)
+API HTTPS (contrato común)
     ▲
     │ solicitudes salientes con Authorization: Bearer
 Agente Windows ── cola/controlador local ── impresora de etiquetas
 ```
 
-La aplicación web valida al usuario y crea un trabajo. El agente, instalado en la PC conectada a la impresora, consulta la API cada pocos segundos, reclama un trabajo y reporta `printed` o `failed`. La API nunca entrega credenciales de base de datos al agente.
+La aplicación web valida al usuario y crea un trabajo. El agente, instalado en la PC conectada a la impresora, consulta la API cada pocos segundos, reclama un trabajo y reporta `printed` o `failed`. La API nunca entrega credenciales de base de datos al agente. El lenguaje del servidor y el motor de datos quedan detrás de este contrato HTTP.
 
 ## Inicio rápido
 
 ### Servidor
 
-1. Requisitos: PHP 8.0 o posterior con `pdo_mysql`, `gd` y `mbstring`, MySQL 8 o MariaDB compatible y HTTPS.
-2. Ejecuta [`schema.sql`](server/php-mysql/schema.sql) en la base de datos de la aplicación o en una base dedicada.
+1. Requisitos: PHP 8.0 o posterior con el driver PDO correspondiente, `gd` y `mbstring`, además de HTTPS.
+2. Ejecuta el esquema de [`server/php-pdo/`](server/php-pdo/) que corresponda a MySQL/MariaDB, PostgreSQL o SQLite.
 3. Configura las variables de entorno `ETIQUETAS_DSN`, `ETIQUETAS_DB_USER`, `ETIQUETAS_DB_PASSWORD` y `ETIQUETAS_AGENT_TOKEN` en PHP. Usa un token aleatorio de al menos 32 caracteres; no lo guardes en Git.
-4. Publica únicamente los archivos de [`server/php-mysql/api/`](server/php-mysql/api/) bajo una ruta HTTPS, por ejemplo `https://tu-dominio.example/etiquetas/api/`.
-5. En una ruta de servidor que ya valide sesión, permisos y CSRF, usa [`LabelJobQueue.php`](server/php-mysql/LabelJobQueue.php) para insertar el PNG. Consulta [`docs/INTEGRACION_WEB.md`](docs/INTEGRACION_WEB.md).
+4. Publica únicamente los archivos de [`server/php-pdo/api/`](server/php-pdo/api/) bajo una ruta HTTPS, por ejemplo `https://tu-dominio.example/etiquetas/api/`.
+5. En una ruta de servidor que ya valide sesión, permisos y CSRF, usa [`LabelJobQueue.php`](server/php-pdo/LabelJobQueue.php) para insertar el PNG. Consulta [`docs/INTEGRACION_WEB.md`](docs/INTEGRACION_WEB.md).
 
 ### PC Windows
 
@@ -52,16 +53,18 @@ La aplicación web valida al usuario y crea un trabajo. El agente, instalado en 
 
 Guía completa: [`docs/INSTALACION.md`](docs/INSTALACION.md). Contrato HTTP: [`docs/API.md`](docs/API.md). Seguridad: [`docs/SEGURIDAD.md`](docs/SEGURIDAD.md).
 
-## Integrar con cualquier aplicación web
+## Integrar con cualquier aplicación web y base de datos
 
-El agente no depende de un framework web concreto. La integración debe:
+El agente no depende de un framework web ni de un motor de base de datos concreto. La integración debe:
 
 1. autenticar al usuario en la propia aplicación y comprobar que tiene permiso para imprimir;
 2. validar CSRF si la solicitud viene del navegador;
-3. generar una imagen PNG de etiqueta y encolarla en el servidor con `LabelJobQueue`;
+3. generar una imagen PNG de etiqueta y encolarla en el servidor mediante el adaptador de persistencia elegido;
 4. configurar el agente con la URL y token de la API.
 
-Se puede usar otro lenguaje o framework: basta con guardar en la tabla un PNG, la cantidad y las dimensiones, y responder al contrato descrito en [`docs/API.md`](docs/API.md). El token del agente nunca debe enviarse al navegador.
+Un backend puede implementarse en PHP, Node.js, Python, Java/Spring Boot u otro lenguaje y usar MySQL/MariaDB, PostgreSQL, SQLite, SQL Server, Oracle u otro motor. Debe implementar el contrato descrito en [`docs/API.md`](docs/API.md) y persistir la cola con las garantías de concurrencia requeridas. La especificación intercambiable está en [`docs/openapi.yaml`](docs/openapi.yaml).
+
+**Estado actual:** se incluye un adaptador PHP/PDO con esquemas para MySQL/MariaDB, PostgreSQL y SQLite. PostgreSQL aún requiere validación contra un servidor real. Los demás lenguajes y motores son compatibles a nivel de arquitectura, pero necesitan sus propios adaptadores y esquemas antes de considerarse implementados o probados. Consulta la [matriz de compatibilidad](docs/COMPATIBILIDAD.md). El token del agente nunca debe enviarse al navegador.
 
 ## Impresoras y medios
 
@@ -79,6 +82,14 @@ Las pruebas crean imágenes en memoria y simulan el envío RAW; no mandan trabaj
 cd agent
 py -m unittest discover -v
 ```
+
+La prueba de cola PHP usa una base SQLite en memoria:
+
+```powershell
+php server/php-pdo/tests/sqlite_queue_test.php
+```
+
+Requiere PHP con `pdo_sqlite`, `gd` y `mbstring`.
 
 ## Licencia y publicación
 

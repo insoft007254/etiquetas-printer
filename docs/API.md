@@ -2,6 +2,8 @@
 
 La API se sirve exclusivamente por HTTPS y usa JSON UTF-8. Todas las rutas son `POST` y requieren:
 
+Este contrato es independiente del lenguaje del servidor y del motor de base de datos. La especificación OpenAPI está en [`openapi.yaml`](openapi.yaml); la implementación disponible actualmente es PHP + MySQL/MariaDB.
+
 ```http
 Authorization: Bearer <ETIQUETAS_AGENT_TOKEN>
 Content-Type: application/json
@@ -9,6 +11,8 @@ Accept: application/json
 ```
 
 No habilites CORS para el agente: es una aplicación de escritorio que hace solicitudes servidor-a-servidor desde Windows.
+
+Los nombres actuales de ruta terminan en `.php` por compatibilidad con la implementación de referencia. Son rutas HTTP, no una exigencia de usar PHP: cualquier servidor puede mapearlas a sus controladores. Si se publican rutas alternativas, deben conservarse estas rutas mientras las versiones actuales del agente las utilicen.
 
 ## `POST /check.php`
 

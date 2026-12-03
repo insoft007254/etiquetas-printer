@@ -4,12 +4,12 @@ La autorización del usuario final pertenece a la aplicación web. No publiques 
 
 ## PHP: llamar al adaptador desde una ruta protegida
 
-El adaptador [`server/php-mysql/LabelJobQueue.php`](../server/php-mysql/LabelJobQueue.php) inserta trabajos con consultas preparadas. También hay un ejemplo reutilizable en [`examples/php/enqueue_from_authenticated_route.php`](../examples/php/enqueue_from_authenticated_route.php). Llama a su método **solo después** de validar la sesión, permisos y CSRF propios de tu aplicación:
+El adaptador [`server/php-pdo/LabelJobQueue.php`](../server/php-pdo/LabelJobQueue.php) inserta trabajos con consultas preparadas. También hay un ejemplo reutilizable en [`examples/php/enqueue_from_authenticated_route.php`](../examples/php/enqueue_from_authenticated_route.php). Llama a su método **solo después** de validar la sesión, permisos y CSRF propios de tu aplicación:
 
 ```php
 use ProyectoEtiquetaPrinter\Server\LabelJobQueue;
 
-require_once '/ruta/segura/ProyectoEtiquetaPrinter/server/php-mysql/LabelJobQueue.php';
+require_once '/ruta/segura/ProyectoEtiquetaPrinter/server/php-pdo/LabelJobQueue.php';
 
 // Tu ruta debe validar antes: POST, usuario autenticado, permiso de impresión y CSRF.
 $pdo = new PDO(
@@ -45,7 +45,7 @@ El estado `202` significa **encolado**, no que la impresora ya haya terminado. P
 
 ## Otros lenguajes y frameworks
 
-Un backend de cualquier tecnología puede hacer un `INSERT` parametrizado equivalente. Los campos mínimos son:
+Un backend de cualquier tecnología puede implementar las rutas del [contrato HTTP](API.md) y persistir el trabajo en la base de datos que use la aplicación. La tabla y los tipos concretos varían por motor; los campos lógicos mínimos son:
 
 - `image_png`: bytes de una imagen PNG;
 - `copies`: copias entre 1 y 100;
@@ -53,4 +53,4 @@ Un backend de cualquier tecnología puede hacer un `INSERT` parametrizado equiva
 
 Los campos `client_reference` y `created_by` son opcionales y sirven para relacionar el trabajo con el dominio de la aplicación. No se requieren `compra_id` ni `detalle_id`.
 
-No insertes el trabajo desde JavaScript directamente en MySQL. El navegador debe llamar a una ruta autenticada del backend; el backend encola después de sus controles de acceso.
+No insertes el trabajo desde JavaScript directamente en la base de datos. El navegador debe llamar a una ruta autenticada del backend; el backend encola después de sus controles de acceso. La implementación PHP/MySQL incluida es de referencia, no un requisito para los demás stacks.

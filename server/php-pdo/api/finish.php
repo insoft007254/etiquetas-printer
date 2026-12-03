@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/LabelJobQueue.php';
 
 etiquetaApiPostOnly();
 etiquetaApiAuthenticate();
@@ -22,24 +23,8 @@ if (
     etiquetaApiResponder(422, ['estado' => 'error', 'mensaje' => 'El resultado del trabajo no es válido.']);
 }
 
-$message = $status === 'failed' ? mb_substr($message, 0, 1000, 'UTF-8') : '';
 $database = etiquetaApiDatabase();
-$query = $database->prepare(
-    "UPDATE label_print_jobs
-     SET status = :status,
-         error_message = :message,
-         claimed_at = NULL,
-         image_png = CASE WHEN :release_image = 1 THEN NULL ELSE image_png END
-     WHERE id = :id AND status = 'processing'"
-);
-$query->execute([
-    'status' => $status,
-    'message' => $message,
-    'release_image' => $status === 'printed' ? 1 : 0,
-    'id' => $jobId,
-]);
-
-if ($query->rowCount() !== 1) {
+if (!LabelJobQueue::finish($database, $jobId, $status, $message)) {
     etiquetaApiResponder(409, ['estado' => 'error', 'mensaje' => 'El trabajo no está reservado o ya fue procesado.']);
 }
 

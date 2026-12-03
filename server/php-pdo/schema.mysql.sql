@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 CREATE TABLE IF NOT EXISTS label_print_jobs (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    image_png MEDIUMBLOB NOT NULL,
+    image_png MEDIUMBLOB NULL,
     copies SMALLINT UNSIGNED NOT NULL,
     width_mm DECIMAL(6,2) NOT NULL,
     height_mm DECIMAL(6,2) NOT NULL,

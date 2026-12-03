@@ -57,11 +57,13 @@ function etiquetaApiDatabase(): PDO
     $dsn = getenv('ETIQUETAS_DSN');
     $username = getenv('ETIQUETAS_DB_USER');
     $password = getenv('ETIQUETAS_DB_PASSWORD');
-    if (!is_string($dsn) || $dsn === '' || !is_string($username) || !is_string($password)) {
-        error_log('Falta configurar ETIQUETAS_DSN, ETIQUETAS_DB_USER o ETIQUETAS_DB_PASSWORD.');
+    if (!is_string($dsn) || $dsn === '') {
+        error_log('Falta configurar ETIQUETAS_DSN.');
         etiquetaApiResponder(503, ['estado' => 'error', 'mensaje' => 'La base de datos no está configurada.']);
     }
 
+    $username = is_string($username) ? $username : '';
+    $password = is_string($password) ? $password : '';
     try {
         $database = new \PDO($dsn, $username, $password, [
             \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,

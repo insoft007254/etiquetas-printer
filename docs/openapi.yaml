@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: GPL-3.0-only
+openapi: 3.1.0
+info:
+  title: ProyectoEtiquetaPrinter API
+  version: 1.0.0
+  description: >-
+    HTTP contract for label-print agents. Server language and database engine
+    are implementation details and must not change this contract.
+servers:
+  - url: https://example.com/etiquetas/api
+security:
+  - AgentBearer: []
+paths:
+  /check.php:
+    post:
+      operationId: checkAgent
+      summary: Check agent connectivity and authentication
+      requestBody:
+        $ref: "#/components/requestBodies/EmptyJson"
+      responses:
+        "200":
+          description: Agent token is valid and the API is available.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado, servicio]
+                properties:
+                  estado:
+                    const: ok
+                  servicio:
+                    const: etiquetas
+        "401":
+          $ref: "#/components/responses/Error"
+        "405":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /claim.php:
+    post:
+      operationId: claimJob
+      summary: Atomically claim the oldest available job
+      requestBody:
+        $ref: "#/components/requestBodies/EmptyJson"
+      responses:
+        "200":
+          description: The job claimed, or null when the queue is empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado, trabajo]
+                properties:
+                  estado:
+                    const: ok
+                  trabajo:
+                    oneOf:
+                      - $ref: "#/components/schemas/Job"
+                      - type: "null"
+        "401":
+          $ref: "#/components/responses/Error"
+        "405":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /finish.php:
+    post:
+      operationId: finishJob
+      summary: Confirm a claimed job as printed or failed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishRequest"
+      responses:
+        "200":
+          description: Job state updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Success"
+        "401":
+          $ref: "#/components/responses/Error"
+        "405":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    AgentBearer:
+      type: http
+      scheme: bearer
+  requestBodies:
+    EmptyJson:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            maxProperties: 0
+  schemas:
+    Job:
+      type: object
+      required: [id, imagen_base64, copias, ancho_mm, alto_mm]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        imagen_base64:
+          type: string
+          contentEncoding: base64
+          description: PNG image bytes encoded as base64.
+        copias:
+          type: integer
+          minimum: 1
+          maximum: 100
+        ancho_mm:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 200
+        alto_mm:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 200
+    FinishRequest:
+      type: object
+      required: [trabajo_id, estado, mensaje]
+      properties:
+        trabajo_id:
+          type: integer
+          minimum: 1
+        estado:
+          type: string
+          enum: [printed, failed]
+        mensaje:
+          type: string
+          maxLength: 1000
+    Success:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          const: ok
+    Error:
+      type: object
+      required: [estado, mensaje]
+      properties:
+        estado:
+          const: error
+        mensaje:
+          type: string
+  responses:
+    Error:
+      description: Request rejected or API operation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

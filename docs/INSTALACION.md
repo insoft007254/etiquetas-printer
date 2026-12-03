@@ -2,20 +2,21 @@
 
 ## Base de datos
 
-El esquema de referencia está en [`server/php-mysql/schema.sql`](../server/php-mysql/schema.sql). Puede instalarse en la base existente de la aplicación o en una base dedicada:
+Selecciona el esquema de [`server/php-pdo/`](../server/php-pdo/) que corresponda al motor. Puede instalarse en la base existente de la aplicación o en una base dedicada:
 
 ```sql
-SOURCE /ruta/al/proyecto/server/php-mysql/schema.sql;
+-- MySQL/MariaDB
+SOURCE /ruta/al/proyecto/server/php-pdo/schema.mysql.sql;
 ```
 
-La cuenta SQL utilizada por PHP necesita permisos `SELECT`, `INSERT` y `UPDATE` sobre `label_print_jobs`. El agente de Windows no necesita, ni debe recibir, usuario o contraseña de MySQL.
+Para PostgreSQL usa `schema.postgresql.sql`; para SQLite usa `schema.sqlite.sql`. La cuenta SQL utilizada por PHP necesita permisos `SELECT`, `INSERT` y `UPDATE` sobre `label_print_jobs`. El agente de Windows no necesita, ni debe recibir, credenciales de base de datos.
 
 ## PHP y API
 
 Requisitos:
 
 - PHP 8.0+;
-- extensión `pdo_mysql`;
+- driver PDO para el motor elegido (`pdo_mysql`, `pdo_pgsql` o `pdo_sqlite`);
 - extensiones `gd` (validación PNG) y `mbstring` (limitar mensajes de error);
 - MySQL 8 o MariaDB compatible con transacciones InnoDB;
 - certificado HTTPS válido en el host público.
@@ -29,19 +30,28 @@ ETIQUETAS_DB_PASSWORD=secreto_de_base_de_datos
 ETIQUETAS_AGENT_TOKEN=token_aleatorio_de_32_o_mas_caracteres
 ```
 
+Ejemplos de DSN para otros motores:
+
+```text
+ETIQUETAS_DSN=pgsql:host=127.0.0.1;port=5432;dbname=mi_aplicacion
+ETIQUETAS_DSN=sqlite:/ruta/absoluta/etiquetas.sqlite
+```
+
+Para SQLite, deja `ETIQUETAS_DB_USER` y `ETIQUETAS_DB_PASSWORD` vacíos y da al proceso PHP permisos de lectura/escritura sobre el archivo y su directorio.
+
 Genera un token nuevo en el servidor y guárdalo fuera del repositorio. Ejemplo con PHP CLI:
 
 ```sh
 php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 ```
 
-Despliega el contenido de `server/php-mysql/api/` en una ruta que termine, por ejemplo, en `/etiquetas/api/`. La URL que se configura en el agente debe ser la ruta base, sin el nombre de endpoint:
+Despliega el contenido de `server/php-pdo/api/` en una ruta que termine, por ejemplo, en `/etiquetas/api/`. La URL que se configura en el agente debe ser la ruta base, sin el nombre de endpoint:
 
 ```text
 https://tu-dominio.example/etiquetas/api
 ```
 
-Prueba el servicio desde la misma PC que ejecutará el agente con el botón **Guardar y validar**. No configures la URL como HTTP ni publiques el puerto de MySQL. Para Nginx/IIS, impide el listado de directorios y limita el acceso a la configuración del servidor.
+Prueba el servicio desde la misma PC que ejecutará el agente con el botón **Guardar y validar**. No configures la URL como HTTP ni publiques el puerto de la base de datos. Para Nginx/IIS, impide el listado de directorios y limita el acceso a la configuración del servidor.
 
 ## Agente de Windows desde código
 

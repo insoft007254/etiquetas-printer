@@ -5,7 +5,7 @@ declare(strict_types=1);
 
 use ProyectoEtiquetaPrinter\Server\LabelJobQueue;
 
-require_once __DIR__ . '/../../server/php-mysql/LabelJobQueue.php';
+require_once __DIR__ . '/../../server/php-pdo/LabelJobQueue.php';
 
 /**
  * Call this from an application route only after that route has checked
